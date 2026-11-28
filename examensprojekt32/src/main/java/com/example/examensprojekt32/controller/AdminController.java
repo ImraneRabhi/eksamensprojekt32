@@ -1,5 +1,5 @@
 package com.example.examensprojekt32.controller;
-
+import jakarta.servlet.http.HttpServletRequest;
 import com.example.examensprojekt32.model.Admin;
 import com.example.examensprojekt32.service.AdminService;
 import jakarta.servlet.http.HttpSession;
@@ -16,18 +16,16 @@ public class AdminController {
         this.adminService = adminService;
     }
 
-    @GetMapping("/login")
-    public String showLogin() {
-        return "admin-login";
-    }
-
     @PostMapping("/login")
-    public String login(@RequestParam String username,
-                        @RequestParam String password,
-                        HttpSession session,
-                        Model model) {
+    public String login(
+            @RequestParam String username,
+            @RequestParam String password,
+            HttpServletRequest request,
+            HttpSession session,
+            Model model) {
         try {
             Admin admin = adminService.login(username, password);
+            request.changeSessionId();
             session.setAttribute("adminUsername", admin.getUsername());
             return "redirect:/admin";
 
