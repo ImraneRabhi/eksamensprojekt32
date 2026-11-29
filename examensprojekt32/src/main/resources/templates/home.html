@@ -27,21 +27,22 @@
         <p class="booking-error" role="alert" th:if="${error != null}" th:text="${error}"></p>
         <p class="empty-message" th:if="${treatments.isEmpty()}">Der er ingen behandlinger lige nu.</p>
         <form th:action="@{/booking}" action="/booking" method="post">
-        <div class="treatment-list">
-            <label class="treatment-card" th:each="treatment : ${treatments}">
-                <input type="checkbox" name="treatmentIds" th:value="${treatment.id}" th:checked="${session.selectedTreatmentIds != null and session.selectedTreatmentIds.contains(treatment.id)}">
-                <span class="treatment-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M13 47h38v6H13zM16 47V34c0-11 7-19 16-19s16 8 16 19v13M32 15v-4M28 7a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></svg></span>
-                <span class="treatment-copy"><strong class="treatment-name" th:text="${treatment.name}">Behandlingsnavn</strong><span class="duration" th:text="|${treatment.durationMinutes} min|">30 min</span><span class="description" th:text="${treatment.description}">Beskrivelse</span></span>
-                <strong class="price" th:text="|${treatment.price} kr.|">Pris</strong>
-            </label>
-        </div>
-        <button class="booking-button calculate-button" type="submit">Beregn pris og varighed</button>
+            <div class="treatment-list">
+                <label class="treatment-card" th:each="treatment : ${treatments}">
+                    <input type="checkbox" name="treatmentIds" th:value="${treatment.id}" th:checked="${session.selectedTreatmentIds != null and session.selectedTreatmentIds.contains(treatment.id)}">
+                    <span class="treatment-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M13 47h38v6H13zM16 47V34c0-11 7-19 16-19s16 8 16 19v13M32 15v-4M28 7a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/></svg></span>
+                    <span class="treatment-copy"><strong class="treatment-name" th:text="${treatment.name}">Behandlingsnavn</strong><span class="duration" th:text="|${treatment.durationMinutes} min|">30 min</span><span class="description" th:text="${treatment.description}">Beskrivelse</span></span>
+                    <strong class="price" th:text="|${treatment.price} kr.|">Pris</strong>
+                </label>
+            </div>
+            <button class="booking-button calculate-button" type="submit">Beregn pris og varighed</button>
         </form>
         <section class="booking-summary" th:if="${selectedTreatments != null}" aria-live="polite">
             <h2>Din booking</h2>
             <ul><li th:each="treatment : ${selectedTreatments}" th:text="${treatment.name}"></li></ul>
             <p>Samlet varighed: <strong th:text="|${totalDuration} min.|"></strong></p>
             <p>Samlet pris: <strong th:text="|${totalPrice} kr.|"></strong></p>
+            <a class="booking-button" th:href="@{/booking/times}">Vælg tid →</a>
         </section>
     </section>
 </main>
