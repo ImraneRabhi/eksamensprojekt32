@@ -1,6 +1,8 @@
 package com.example.examensprojekt32.controller;
 
+import com.example.examensprojekt32.dto.BookingRequest;
 import com.example.examensprojekt32.dto.CalendarDay;
+import com.example.examensprojekt32.model.Booking;
 import com.example.examensprojekt32.service.AvailabilityService;
 import com.example.examensprojekt32.service.BookingService;
 import jakarta.servlet.http.HttpSession;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -32,6 +35,8 @@ public class BookingController {
         this.availabilityService = availabilityService;
     }
 
+    // US02 - Vis behandlinger
+
     @GetMapping
     public String showBooking(Model model) {
 
@@ -40,6 +45,8 @@ public class BookingController {
 
         return "booking";
     }
+
+    // US02 - Vælg behandlinger
 
     @PostMapping
     public String selectTreatments(
@@ -52,6 +59,8 @@ public class BookingController {
                 bookingService.getAllTreatments());
 
         session.removeAttribute("selectedTreatmentIds");
+        session.removeAttribute("selectedDate");
+        session.removeAttribute("selectedTime");
 
         try {
             model.addAttribute("selectedTreatments",
@@ -73,10 +82,13 @@ public class BookingController {
         return "home";
     }
 
+    // US03 og US06 - Vis ledige og bookede tidspunkter
+
     @GetMapping("/times")
     public String showAvailableTimes(
             @RequestParam(name = "date", required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate date,
             HttpSession session,
             Model model) {
 
@@ -88,6 +100,14 @@ public class BookingController {
             return "redirect:/booking";
         }
 
+        LocalDate today = LocalDate.now();
+
+        if (date != null && (date.isBefore(today)
+                || !date.isBefore(today.plusDays(DAYS_AHEAD)))) {
+
+            return "redirect:/booking/times";
+        }
+
         int duration = bookingService.calculateDuration(treatmentIds);
 
         List<LocalDate> availableDates =
@@ -95,13 +115,24 @@ public class BookingController {
 
         model.addAttribute("totalDuration", duration);
         model.addAttribute("availableDates", availableDates);
-        model.addAttribute("calendarWeeks", buildCalendarWeeks(availableDates, date));
+
+        model.addAttribute("calendarWeeks",
+                buildCalendarWeeks(availableDates, date));
 
         if (date != null) {
+
             model.addAttribute("selectedDate", date);
+
             try {
-                model.addAttribute("availableTimes",
-                        availabilityService.getAvailableTimes(date, duration));
+                List<LocalTime> allTimes =
+                        availabilityService.getAllTimes(date, duration);
+
+                List<LocalTime> availableTimes =
+                        availabilityService.getAvailableTimes(date, duration);
+
+                model.addAttribute("allTimes", allTimes);
+                model.addAttribute("availableTimes", availableTimes);
+
             } catch (IllegalArgumentException e) {
                 model.addAttribute("error", e.getMessage());
             }
@@ -109,6 +140,138 @@ public class BookingController {
 
         return "times";
     }
+
+    // US06 - Vis formular til kontaktoplysninger
+
+    @GetMapping("/details")
+    public String showBookingDetails(
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate date,
+
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.TIME)
+            LocalTime time,
+
+            HttpSession session,
+            Model model) {
+
+        @SuppressWarnings("unchecked")
+        List<Long> treatmentIds =
+                (List<Long>) session.getAttribute("selectedTreatmentIds");
+
+        if (treatmentIds == null || treatmentIds.isEmpty()) {
+            return "redirect:/booking";
+        }
+
+        session.removeAttribute("selectedDate");
+        session.removeAttribute("selectedTime");
+
+        LocalDate today = LocalDate.now();
+
+        if (date.isBefore(today) ||
+                !date.isBefore(today.plusDays(DAYS_AHEAD))) {
+
+            return "redirect:/booking/times";
+        }
+
+        int duration = bookingService.calculateDuration(treatmentIds);
+
+        if (!availabilityService.getAvailableTimes(date, duration)
+                .contains(time)) {
+
+            return "redirect:/booking/times";
+        }
+
+        session.setAttribute("selectedDate", date);
+        session.setAttribute("selectedTime", time);
+
+        addBookingDetails(model, treatmentIds, date, time);
+
+        return "booking-details";
+    }
+
+    // US06 - Bekræft og gem booking
+
+    @PostMapping("/confirm")
+    public String confirmBooking(
+            @RequestParam String name,
+            @RequestParam String phoneNumber,
+            @RequestParam String email,
+            HttpSession session,
+            Model model) {
+
+        @SuppressWarnings("unchecked")
+        List<Long> treatmentIds =
+                (List<Long>) session.getAttribute("selectedTreatmentIds");
+
+        LocalDate date =
+                (LocalDate) session.getAttribute("selectedDate");
+
+        LocalTime time =
+                (LocalTime) session.getAttribute("selectedTime");
+
+        if (treatmentIds == null || treatmentIds.isEmpty()
+                || date == null || time == null) {
+
+            return "redirect:/booking";
+        }
+
+        try {
+            BookingRequest request =
+                    new BookingRequest(name, phoneNumber, email);
+
+            Booking booking = bookingService.createBooking(
+                    treatmentIds, date, time, request);
+
+            model.addAttribute("booking", booking);
+
+            session.removeAttribute("selectedTreatmentIds");
+            session.removeAttribute("selectedDate");
+            session.removeAttribute("selectedTime");
+
+            return "booking-confirmation";
+
+        } catch (IllegalArgumentException e) {
+
+            model.addAttribute("error", e.getMessage());
+
+            try {
+                addBookingDetails(model, treatmentIds, date, time);
+            } catch (IllegalArgumentException invalidSelection) {
+                return "redirect:/booking";
+            }
+
+            model.addAttribute("name", name);
+            model.addAttribute("phoneNumber", phoneNumber);
+            model.addAttribute("email", email);
+
+            return "booking-details";
+        }
+    }
+
+    // US06 - Tilføj bookingoplysninger til modellen
+
+    private void addBookingDetails(
+            Model model,
+            List<Long> treatmentIds,
+            LocalDate date,
+            LocalTime time) {
+
+        model.addAttribute("selectedDate", date);
+        model.addAttribute("selectedTime", time);
+
+        model.addAttribute("selectedTreatments",
+                bookingService.getSelectedTreatments(treatmentIds));
+
+        model.addAttribute("totalPrice",
+                bookingService.calculateTotalPrice(treatmentIds));
+
+        model.addAttribute("totalDuration",
+                bookingService.calculateDuration(treatmentIds));
+    }
+
+    // US03 - Opbyg kalenderens uger
 
     private List<List<CalendarDay>> buildCalendarWeeks(
             List<LocalDate> availableDates,
@@ -128,7 +291,10 @@ public class BookingController {
         List<List<CalendarDay>> weeks = new ArrayList<>();
         List<CalendarDay> week = new ArrayList<>();
 
-        for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
+        for (LocalDate day = start;
+             !day.isAfter(end);
+             day = day.plusDays(1)) {
+
             week.add(new CalendarDay(
                     day,
                     available.contains(day),

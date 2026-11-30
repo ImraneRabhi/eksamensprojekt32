@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Booking modtaget - Hijama Master DK</title>
+
+    <link rel="stylesheet" th:href="@{/css/booking.css}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="brand">HIJAMA MASTER DK</div>
+</header>
+
+<section class="hero">
+    <p class="subtitle">Online reservation</p>
+    <h1>Tak for din booking!</h1>
+    <p>Vi har modtaget din reservation.</p>
+</section>
+
+<main class="booking-container">
+
+    <div class="confirmation-icon">✓</div>
+
+    <section class="booking-summary">
+
+        <h2>Din bookingoversigt</h2>
+
+        <div class="summary-row">
+            <span>Bookingnummer</span>
+            <strong th:text="${booking.id}"></strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Navn</span>
+            <strong th:text="${booking.customer.name}"></strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Telefonnummer</span>
+            <strong th:text="${booking.customer.phoneNumber}"></strong>
+        </div>
+
+        <div class="summary-row">
+            <span>E-mail</span>
+            <strong th:text="${booking.customer.email}"></strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Dato</span>
+            <strong th:text="${#temporals.format(booking.startTime, 'dd-MM-yyyy')}">
+            </strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Starttidspunkt</span>
+            <strong th:text="${#temporals.format(booking.startTime, 'HH:mm')}">
+            </strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Sluttidspunkt</span>
+            <strong th:text="${#temporals.format(booking.endTime, 'HH:mm')}">
+            </strong>
+        </div>
+
+        <h3>Valgte behandlinger</h3>
+
+        <ul>
+            <li th:each="treatment : ${booking.treatments}"
+                th:text="${treatment.name}">
+            </li>
+        </ul>
+
+        <div class="summary-row">
+            <span>Status</span>
+            <strong>Afventer bekræftelse</strong>
+        </div>
+
+    </section>
+
+    <a th:href="@{/}" class="submit-button">
+        Tilbage til forsiden
+    </a>
+
+</main>
+
+</body>
+</html>
