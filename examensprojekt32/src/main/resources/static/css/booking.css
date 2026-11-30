@@ -103,6 +103,65 @@ body {
 }
 
 /* ========================================
+   BEHANDLINGER - US02
+   ======================================== */
+
+.treatment-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 22px;
+    margin-bottom: 15px;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    background: var(--card);
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.treatment-card:hover {
+    border-color: var(--gold);
+    background: #242018;
+}
+
+.treatment-card:has(input:checked) {
+    border-color: var(--gold);
+    background: rgba(212, 175, 87, 0.08);
+    box-shadow: 0 0 12px rgba(212, 175, 87, 0.12);
+}
+
+.treatment-card input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--gold);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.treatment-info {
+    flex: 1;
+}
+
+.treatment-info h3 {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 8px;
+}
+
+.treatment-info p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.treatment-price {
+    color: var(--gold);
+    font-size: 17px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+/* ========================================
    KALENDER - US03
    ======================================== */
 
@@ -512,7 +571,7 @@ body {
     }
 
     .calendar-day-month {
-        display: none;
+        font-size: 9px;
     }
 
     .customer-form h2 {

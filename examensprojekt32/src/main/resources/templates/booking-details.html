@@ -65,6 +65,21 @@
           method="post"
           class="customer-form">
 
+        <!-- Det valg, kunden ser ovenfor, sendes med i formularen -->
+
+        <input type="hidden"
+               name="treatmentIds"
+               th:each="treatment : ${selectedTreatments}"
+               th:value="${treatment.id}">
+
+        <input type="hidden"
+               name="date"
+               th:value="${selectedDate}">
+
+        <input type="hidden"
+               name="time"
+               th:value="${selectedTime}">
+
         <h2>Dine oplysninger</h2>
 
         <label for="name">Fulde navn</label>

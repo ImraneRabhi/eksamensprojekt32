@@ -59,8 +59,6 @@ public class BookingController {
                 bookingService.getAllTreatments());
 
         session.removeAttribute("selectedTreatmentIds");
-        session.removeAttribute("selectedDate");
-        session.removeAttribute("selectedTime");
 
         try {
             model.addAttribute("selectedTreatments",
@@ -164,9 +162,6 @@ public class BookingController {
             return "redirect:/booking";
         }
 
-        session.removeAttribute("selectedDate");
-        session.removeAttribute("selectedTime");
-
         LocalDate today = LocalDate.now();
 
         if (date.isBefore(today) ||
@@ -183,9 +178,8 @@ public class BookingController {
             return "redirect:/booking/times";
         }
 
-        session.setAttribute("selectedDate", date);
-        session.setAttribute("selectedTime", time);
-
+        // Valget sendes med i formularen og gemmes ikke i sessionen.
+        // Så bliver præcis det, kunden ser, booket - også ved flere faner.
         addBookingDetails(model, treatmentIds, date, time);
 
         return "booking-details";
@@ -195,21 +189,25 @@ public class BookingController {
 
     @PostMapping("/confirm")
     public String confirmBooking(
+            @RequestParam(name = "treatmentIds", required = false)
+            List<Long> treatmentIds,
+
+            @RequestParam(name = "date", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate date,
+
+            @RequestParam(name = "time", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.TIME)
+            LocalTime time,
+
             @RequestParam String name,
             @RequestParam String phoneNumber,
             @RequestParam String email,
             HttpSession session,
             Model model) {
 
-        @SuppressWarnings("unchecked")
-        List<Long> treatmentIds =
-                (List<Long>) session.getAttribute("selectedTreatmentIds");
-
-        LocalDate date =
-                (LocalDate) session.getAttribute("selectedDate");
-
-        LocalTime time =
-                (LocalTime) session.getAttribute("selectedTime");
+        // Værdierne kommer fra formularen, som kunden har set.
+        // createBooking validerer behandlinger, dato og ledighed.
 
         if (treatmentIds == null || treatmentIds.isEmpty()
                 || date == null || time == null) {
@@ -227,8 +225,6 @@ public class BookingController {
             model.addAttribute("booking", booking);
 
             session.removeAttribute("selectedTreatmentIds");
-            session.removeAttribute("selectedDate");
-            session.removeAttribute("selectedTime");
 
             return "booking-confirmation";
 
