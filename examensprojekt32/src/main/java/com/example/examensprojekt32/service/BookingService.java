@@ -8,6 +8,7 @@ import com.example.examensprojekt32.model.Treatment;
 import com.example.examensprojekt32.repository.BookingRepository;
 import com.example.examensprojekt32.repository.CustomerRepository;
 import com.example.examensprojekt32.repository.TreatmentRepository;
+import com.example.examensprojekt32.repository.WorkingDayRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,19 +26,22 @@ public class BookingService {
     private final CustomerRepository customerRepository;
     private final BookingRepository bookingRepository;
     private final AvailabilityService availabilityService;
+    private final WorkingDayRepository workingDayRepository;
 
     public BookingService(
             TreatmentProvider treatmentProvider,
             TreatmentRepository treatmentRepository,
             CustomerRepository customerRepository,
             BookingRepository bookingRepository,
-            AvailabilityService availabilityService) {
+            AvailabilityService availabilityService,
+            WorkingDayRepository workingDayRepository) {
 
         this.treatmentProvider = treatmentProvider;
         this.treatmentRepository = treatmentRepository;
         this.customerRepository = customerRepository;
         this.bookingRepository = bookingRepository;
         this.availabilityService = availabilityService;
+        this.workingDayRepository = workingDayRepository;
     }
 
     // US02 - Hent alle behandlinger
@@ -102,9 +106,18 @@ public class BookingService {
 
         if (date.isBefore(today) ||
                 !date.isBefore(today.plusDays(30))) {
+
             throw new IllegalArgumentException(
                     "Datoen er uden for bookingperioden.");
         }
+
+        // Lås arbejdsdagen før opslag i databasen
+        // for at forhindre samtidige dobbeltbookinger
+
+        workingDayRepository
+                .findByDayOfWeekForUpdate(date.getDayOfWeek())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Arbejdsdagen findes ikke."));
 
         int duration = calculateDuration(treatmentIds);
 
@@ -151,6 +164,9 @@ public class BookingService {
                 savedCustomer,
                 treatments
         );
+
+        // Gem bookingen.
+        // Databaselåsen frigives, når transaktionen afsluttes.
 
         return bookingRepository.save(booking);
     }
