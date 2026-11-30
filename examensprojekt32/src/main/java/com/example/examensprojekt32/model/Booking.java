@@ -31,7 +31,10 @@ public class Booking {
     @JoinTable(
             name = "booking_treatment",
             joinColumns = @JoinColumn(name = "booking_id"),
-            inverseJoinColumns = @JoinColumn(name = "treatment_id")
+            inverseJoinColumns = @JoinColumn(name = "treatment_id"),
+            uniqueConstraints = @UniqueConstraint(
+                    columnNames = {"booking_id", "treatment_id"}
+            )
     )
     private List<Treatment> treatments = new ArrayList<>();
 

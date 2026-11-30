@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Bookinger</title>
+
+    <link rel="stylesheet" th:href="@{/css/booking.css}">
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="brand">Bookingoversigt</div>
+</nav>
+
+<main class="container">
+
+    <header>
+        <h1>Kommende bookinger</h1>
+        <p>Overblik over dine kommende aftaler.</p>
+    </header>
+
+    <section class="card">
+
+        <p th:if="${#lists.isEmpty(bookings)}">
+            Der er ingen kommende bookinger.
+        </p>
+
+        <div class="table-wrapper"
+             th:unless="${#lists.isEmpty(bookings)}">
+
+            <table class="booking-table">
+
+                <thead>
+                <tr>
+                    <th>Dato</th>
+                    <th>Tid</th>
+                    <th>Kunde</th>
+                    <th>Telefon</th>
+                    <th>Behandling</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="booking : ${bookings}">
+
+                    <td th:text="${#temporals.format(booking.startTime, 'EEE dd/MM/yyyy')}"></td>
+
+                    <td th:text="${#temporals.format(booking.startTime, 'HH:mm') + ' - ' + #temporals.format(booking.endTime, 'HH:mm')}"></td>
+
+                    <td th:text="${booking.customer.name}"></td>
+
+                    <td th:text="${booking.customer.phoneNumber}"></td>
+
+                    <td>
+                        <span th:each="treatment, iter : ${booking.treatments}"
+                              th:text="${iter.last ? treatment.name : treatment.name + ', '}">
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="status"
+                              th:classappend="${'status-' + #strings.toLowerCase(booking.status.name())}"
+                              th:text="${booking.status.displayName}">
+                        </span>
+                    </td>
+
+                </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <a class="back-link" th:href="@{/admin}">← Tilbage til admin</a>
+
+</main>
+
+</body>
+</html>

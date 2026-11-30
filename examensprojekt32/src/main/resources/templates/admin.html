@@ -20,8 +20,13 @@
 <main class="booking-container login-container">
   <p class="description">Du er logget ind som admin.</p>
 
+  <div class="admin-menu">
+    <a class="submit-button" th:href="@{/admin/bookings}">Bookinger</a>
+    <a class="submit-button" th:href="@{/admin/calendar}">Kalender</a>
+  </div>
+
   <form th:action="@{/admin/logout}" method="post">
-    <button type="submit" class="submit-button">Log ud</button>
+    <button type="submit" class="submit-button logout-button">Log ud</button>
   </form>
 </main>
 
