@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kontaktoplysninger - Hijama Master DK</title>
+
+    <link rel="stylesheet" th:href="@{/css/booking.css}">
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="brand">HIJAMA MASTER DK</div>
+</header>
+
+<section class="hero">
+    <p class="subtitle">Online reservation</p>
+    <h1>Kontaktoplysninger</h1>
+    <p>Indtast dine oplysninger for at gennemføre din booking.</p>
+</section>
+
+<main class="booking-container">
+
+    <div class="error-message"
+         th:if="${error != null}"
+         th:text="${error}">
+    </div>
+
+    <section class="booking-summary">
+
+        <h2>Din booking</h2>
+
+        <ul>
+            <li th:each="treatment : ${selectedTreatments}"
+                th:text="${treatment.name}">
+            </li>
+        </ul>
+
+        <div class="summary-row">
+            <span>Dato</span>
+            <strong th:text="${#temporals.format(selectedDate, 'dd-MM-yyyy')}">
+            </strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Tidspunkt</span>
+            <strong th:text="${#temporals.format(selectedTime, 'HH:mm')}">
+            </strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Samlet varighed</span>
+            <strong th:text="${totalDuration + ' min.'}"></strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Samlet pris</span>
+            <strong th:text="${totalPrice + ' kr.'}"></strong>
+        </div>
+
+    </section>
+
+    <form th:action="@{/booking/confirm}"
+          method="post"
+          class="customer-form">
+
+        <h2>Dine oplysninger</h2>
+
+        <label for="name">Fulde navn</label>
+
+        <input type="text"
+               id="name"
+               name="name"
+               th:value="${name}"
+               placeholder="Indtast dit fulde navn"
+               autocomplete="name"
+               required>
+
+        <label for="phoneNumber">Telefonnummer</label>
+
+        <input type="tel"
+               id="phoneNumber"
+               name="phoneNumber"
+               th:value="${phoneNumber}"
+               placeholder="Indtast dit telefonnummer"
+               autocomplete="tel"
+               required>
+
+        <label for="email">E-mail</label>
+
+        <input type="email"
+               id="email"
+               name="email"
+               th:value="${email}"
+               placeholder="Indtast din e-mail"
+               autocomplete="email"
+               required>
+
+        <button type="submit" class="submit-button">
+            Bekræft booking
+        </button>
+
+    </form>
+
+    <a class="back-link"
+       th:href="@{/booking/times(date=${selectedDate})}">
+        ← Tilbage til valg af tidspunkt
+    </a>
+
+</main>
+
+</body>
+</html>

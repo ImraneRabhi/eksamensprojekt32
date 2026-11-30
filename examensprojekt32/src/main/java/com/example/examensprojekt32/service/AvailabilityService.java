@@ -28,19 +28,22 @@ public class AvailabilityService {
         this.bookingRepository = bookingRepository;
     }
 
-    public List<LocalTime> getAvailableTimes(LocalDate date, int durationMinutes) {
-        return getAvailableTimes(date, durationMinutes, LocalDateTime.now());
+    // US03 - Hent ledige tidspunkter
+
+    public List<LocalTime> getAvailableTimes(
+            LocalDate date, int durationMinutes) {
+
+        return getAvailableTimes(
+                date, durationMinutes, LocalDateTime.now());
     }
 
-    List<LocalTime> getAvailableTimes(LocalDate date, int durationMinutes, LocalDateTime now) {
-        validateDuration(durationMinutes);
+    List<LocalTime> getAvailableTimes(
+            LocalDate date,
+            int durationMinutes,
+            LocalDateTime now) {
 
-        if (date == null) {
-            throw new IllegalArgumentException("Du skal vælge en dato.");
-        }
-        if (date.isBefore(now.toLocalDate())) {
-            throw new IllegalArgumentException("Du kan ikke vælge en dato i fortiden.");
-        }
+        validateDuration(durationMinutes);
+        validateDate(date, now);
 
         List<Booking> bookings = findActiveBookings(
                 date.atStartOfDay(),
@@ -49,11 +52,42 @@ public class AvailabilityService {
         return calculateTimes(date, durationMinutes, bookings, now);
     }
 
-    public List<LocalDate> getAvailableDates(int daysAhead, int durationMinutes) {
-        return getAvailableDates(daysAhead, durationMinutes, LocalDateTime.now());
+    // US06 - Hent alle mulige starttidspunkter,
+    // både ledige og bookede
+
+    public List<LocalTime> getAllTimes(
+            LocalDate date, int durationMinutes) {
+
+        return getAllTimes(
+                date, durationMinutes, LocalDateTime.now());
     }
 
-    List<LocalDate> getAvailableDates(int daysAhead, int durationMinutes, LocalDateTime now) {
+    List<LocalTime> getAllTimes(
+            LocalDate date,
+            int durationMinutes,
+            LocalDateTime now) {
+
+        validateDuration(durationMinutes);
+        validateDate(date, now);
+
+        return calculateTimes(
+                date, durationMinutes, List.of(), now);
+    }
+
+    // US03 - Hent ledige datoer
+
+    public List<LocalDate> getAvailableDates(
+            int daysAhead, int durationMinutes) {
+
+        return getAvailableDates(
+                daysAhead, durationMinutes, LocalDateTime.now());
+    }
+
+    List<LocalDate> getAvailableDates(
+            int daysAhead,
+            int durationMinutes,
+            LocalDateTime now) {
+
         validateDuration(durationMinutes);
 
         LocalDate today = now.toLocalDate();
@@ -63,19 +97,28 @@ public class AvailabilityService {
                 today.plusDays(daysAhead).atStartOfDay());
 
         List<LocalDate> dates = new ArrayList<>();
+
         for (int i = 0; i < daysAhead; i++) {
+
             LocalDate date = today.plusDays(i);
-            if (!calculateTimes(date, durationMinutes, bookings, now).isEmpty()) {
+
+            if (!calculateTimes(
+                    date, durationMinutes, bookings, now).isEmpty()) {
+
                 dates.add(date);
             }
         }
+
         return dates;
     }
 
-    private List<LocalTime> calculateTimes(LocalDate date,
-                                           int durationMinutes,
-                                           List<Booking> bookings,
-                                           LocalDateTime now) {
+    // Beregn mulige starttidspunkter
+
+    private List<LocalTime> calculateTimes(
+            LocalDate date,
+            int durationMinutes,
+            List<Booking> bookings,
+            LocalDateTime now) {
 
         LocalTime openingTime = calendarService.getStartTime(date);
         LocalTime closingTime = calendarService.getEndTime(date);
@@ -86,38 +129,77 @@ public class AvailabilityService {
 
         LocalDateTime candidateStart = date.atTime(openingTime);
         LocalDateTime closing = date.atTime(closingTime);
+
         List<LocalTime> times = new ArrayList<>();
 
-        while (!candidateStart.plusMinutes(durationMinutes).isAfter(closing)) {
-            LocalDateTime candidateEnd = candidateStart.plusMinutes(durationMinutes);
+        while (!candidateStart.plusMinutes(durationMinutes)
+                .isAfter(closing)) {
+
+            LocalDateTime candidateEnd =
+                    candidateStart.plusMinutes(durationMinutes);
 
             boolean inFuture = candidateStart.isAfter(now);
-            boolean free = !overlapsAnyBooking(candidateStart, candidateEnd, bookings);
+
+            boolean free = !overlapsAnyBooking(
+                    candidateStart, candidateEnd, bookings);
 
             if (inFuture && free) {
                 times.add(candidateStart.toLocalTime());
             }
-            candidateStart = candidateStart.plusMinutes(SLOT_INTERVAL_MINUTES);
+
+            candidateStart = candidateStart.plusMinutes(
+                    SLOT_INTERVAL_MINUTES);
         }
+
         return times;
     }
 
-    private boolean overlapsAnyBooking(LocalDateTime start,
-                                       LocalDateTime end,
-                                       List<Booking> bookings) {
+    // Kontrollér overlappende bookinger
+
+    private boolean overlapsAnyBooking(
+            LocalDateTime start,
+            LocalDateTime end,
+            List<Booking> bookings) {
+
         return bookings.stream().anyMatch(booking ->
                 start.isBefore(booking.getEndTime())
                         && end.isAfter(booking.getStartTime()));
     }
 
-    private List<Booking> findActiveBookings(LocalDateTime from, LocalDateTime to) {
-        return bookingRepository.findByStartTimeLessThanAndEndTimeGreaterThanAndStatusIn(
-                to, from, ACTIVE_STATUSES);
+    // Hent aktive bookinger fra databasen
+
+    private List<Booking> findActiveBookings(
+            LocalDateTime from,
+            LocalDateTime to) {
+
+        return bookingRepository
+                .findByStartTimeLessThanAndEndTimeGreaterThanAndStatusIn(
+                        to, from, ACTIVE_STATUSES);
     }
 
+    // Validér behandlingens varighed
+
     private void validateDuration(int durationMinutes) {
+
         if (durationMinutes <= 0) {
-            throw new IllegalArgumentException("Varigheden skal være større end 0.");
+            throw new IllegalArgumentException(
+                    "Varigheden skal være større end 0.");
+        }
+    }
+
+    // Validér den valgte dato
+
+    private void validateDate(
+            LocalDate date, LocalDateTime now) {
+
+        if (date == null) {
+            throw new IllegalArgumentException(
+                    "Du skal vælge en dato.");
+        }
+
+        if (date.isBefore(now.toLocalDate())) {
+            throw new IllegalArgumentException(
+                    "Du kan ikke vælge en dato i fortiden.");
         }
     }
 }

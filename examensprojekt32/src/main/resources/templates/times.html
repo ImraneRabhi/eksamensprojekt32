@@ -37,7 +37,7 @@
     <h2>Vælg dato</h2>
 
     <p class="description">
-        Vælg en dag i kalenderen for at se de ledige tider.
+        Vælg en dag i kalenderen for at se tiderne.
         Grå dage er lukkede eller fuldt bookede.
     </p>
 
@@ -68,16 +68,20 @@
                    class="calendar-day available"
                    th:classappend="${day.selected} ? 'selected'"
                    th:href="@{/booking/times(date=${day.date})}">
+
                     <span class="calendar-day-number"
                           th:text="${day.date.dayOfMonth}"></span>
+
                     <span class="calendar-day-month"
                           th:text="${#temporals.format(day.date, 'MMM')}"></span>
                 </a>
 
                 <span th:unless="${day.available}"
                       class="calendar-day unavailable">
+
                     <span class="calendar-day-number"
                           th:text="${day.date.dayOfMonth}"></span>
+
                     <span class="calendar-day-month"
                           th:text="${#temporals.format(day.date, 'MMM')}"></span>
                 </span>
@@ -92,13 +96,25 @@
 
         <h2 th:text="${#temporals.format(selectedDate, 'EEEE d. MMMM')}"></h2>
 
+        <div class="time-legend">
+
+            <span class="legend-available">
+                ● Ledig
+            </span>
+
+            <span class="legend-booked">
+                ● Booket
+            </span>
+
+        </div>
+
         <p class="description"
            th:if="${availableTimes == null or availableTimes.isEmpty()}">
             Der er ingen ledige tider denne dag.
         </p>
 
         <form class="time-slots"
-              th:if="${availableTimes != null and !availableTimes.isEmpty()}"
+              th:if="${allTimes != null and !allTimes.isEmpty()}"
               th:action="@{/booking/details}"
               method="get">
 
@@ -109,9 +125,12 @@
             <button class="time-slot"
                     type="submit"
                     name="time"
-                    th:each="t : ${availableTimes}"
+                    th:each="t : ${allTimes}"
                     th:value="${t}"
-                    th:text="${t}">
+                    th:classappend="${availableTimes.contains(t)}
+                        ? 'available' : 'booked'"
+                    th:disabled="${!availableTimes.contains(t)}"
+                    th:text="${#temporals.format(t, 'HH:mm')}">
             </button>
 
         </form>
