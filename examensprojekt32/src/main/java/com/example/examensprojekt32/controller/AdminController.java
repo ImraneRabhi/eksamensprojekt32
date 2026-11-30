@@ -16,6 +16,14 @@ public class AdminController {
         this.adminService = adminService;
     }
 
+    @GetMapping("/login")
+    public String showLogin(HttpSession session) {
+        if (session.getAttribute("adminUsername") != null) {
+            return "redirect:/admin";
+        }
+        return "admin-login";
+    }
+
     @PostMapping("/login")
     public String login(
             @RequestParam String username,
