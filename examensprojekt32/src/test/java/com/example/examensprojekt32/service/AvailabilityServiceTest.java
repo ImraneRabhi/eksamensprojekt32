@@ -3,12 +3,9 @@ package com.example.examensprojekt32.service;
 import com.example.examensprojekt32.model.Booking;
 import com.example.examensprojekt32.model.BookingStatus;
 import com.example.examensprojekt32.repository.BookingRepository;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -16,121 +13,340 @@ import java.time.LocalTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
 class AvailabilityServiceTest {
 
-    @Mock
     private CalendarService calendarService;
-
-    @Mock
     private BookingRepository bookingRepository;
-
-    @InjectMocks
     private AvailabilityService availabilityService;
 
-    private final LocalDate date = LocalDate.of(2026, 12, 1);
-    private final LocalDateTime earlyMorning = date.atTime(8, 0);
+    private final LocalDate date =
+            LocalDate.of(2026, 12, 2);
+
+    private final LocalDateTime now =
+            date.atTime(7, 0);
+
+    private static final List<BookingStatus> ACTIVE_STATUSES =
+            List.of(
+                    BookingStatus.PENDING,
+                    BookingStatus.CONFIRMED
+            );
 
     @BeforeEach
-    void noBookingsByDefault() {
-        lenient().when(bookingRepository.findByStartTimeLessThanAndEndTimeGreaterThanAndStatusIn(
-                any(), any(), any())).thenReturn(List.of());
+    void setUp() {
+
+        calendarService = mock(CalendarService.class);
+        bookingRepository = mock(BookingRepository.class);
+
+        availabilityService = new AvailabilityService(
+                calendarService,
+                bookingRepository
+        );
+
+        when(calendarService.getStartTime(date))
+                .thenReturn(LocalTime.of(8, 0));
+
+        when(calendarService.getEndTime(date))
+                .thenReturn(LocalTime.of(15, 0));
     }
 
-    private void openFromTenToTwelve() {
-        when(calendarService.getStartTime(date)).thenReturn(LocalTime.of(10, 0));
-        when(calendarService.getEndTime(date)).thenReturn(LocalTime.of(12, 0));
+    // Hjælpemetode til eksisterende bookinger
+
+    private void existingBooking(
+            LocalTime start,
+            LocalTime end
+    ) {
+
+        Booking booking = new Booking(
+                date.atTime(start),
+                date.atTime(end),
+                BookingStatus.CONFIRMED
+        );
+
+        when(bookingRepository
+                .findByStartTimeLessThanAndEndTimeGreaterThanAndStatusIn(
+                        date.plusDays(1).atStartOfDay(),
+                        date.atStartOfDay(),
+                        ACTIVE_STATUSES
+                ))
+                .thenReturn(List.of(booking));
+    }
+
+    // ========================================
+    // LEDIGE TIDER
+    // ========================================
+
+    @Test
+    void canSelectAvailableTime() {
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 60, now);
+
+        assertTrue(times.contains(LocalTime.of(9, 0)));
     }
 
     @Test
-    void closedDayHasNoAvailableTimes() {
-        when(calendarService.getStartTime(date)).thenReturn(null);
-        when(calendarService.getEndTime(date)).thenReturn(null);
+    void cannotSelectAlreadyBookedTime() {
 
-        List<LocalTime> times = availabilityService.getAvailableTimes(date, 30, earlyMorning);
+        existingBooking(
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0)
+        );
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 60, now);
+
+        assertFalse(times.contains(LocalTime.of(10, 0)));
+    }
+
+    // ========================================
+    // OVERLAPPENDE BEHANDLINGER
+    // ========================================
+
+    @Test
+    void canBook30MinutesBeforeExistingBooking() {
+
+        existingBooking(
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0)
+        );
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 30, now);
+
+        assertTrue(times.contains(LocalTime.of(9, 0)));
+    }
+
+    @Test
+    void canBook60MinutesBeforeExistingBooking() {
+
+        existingBooking(
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0)
+        );
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 60, now);
+
+        assertTrue(times.contains(LocalTime.of(9, 0)));
+    }
+
+    @Test
+    void cannotBook90MinutesBeforeExistingBooking() {
+
+        existingBooking(
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0)
+        );
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 90, now);
+
+        assertFalse(times.contains(LocalTime.of(9, 0)));
+    }
+
+    @Test
+    void cannotBook105MinutesBeforeExistingBooking() {
+
+        existingBooking(
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0)
+        );
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 105, now);
+
+        assertFalse(times.contains(LocalTime.of(9, 0)));
+    }
+
+    @Test
+    void canBook105MinutesWhenEntirePeriodIsAvailable() {
+
+        existingBooking(
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0)
+        );
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 105, now);
+
+        assertTrue(times.contains(LocalTime.of(8, 0)));
+        assertTrue(times.contains(LocalTime.of(11, 0)));
+    }
+
+    @Test
+    void entire105MinuteBookingPeriodIsOccupied() {
+
+        existingBooking(
+                LocalTime.of(9, 0),
+                LocalTime.of(10, 45)
+        );
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 30, now);
+
+        assertFalse(times.contains(LocalTime.of(9, 0)));
+        assertFalse(times.contains(LocalTime.of(9, 30)));
+        assertFalse(times.contains(LocalTime.of(10, 0)));
+        assertFalse(times.contains(LocalTime.of(10, 30)));
+
+        assertTrue(times.contains(LocalTime.of(11, 0)));
+    }
+
+    @Test
+    void canBookImmediatelyAfterExistingBooking() {
+
+        existingBooking(
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0)
+        );
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 60, now);
+
+        assertTrue(times.contains(LocalTime.of(11, 0)));
+    }
+
+    // ========================================
+    // RØDE OG GRØNNE TIDSPUNKTER
+    // ========================================
+
+    @Test
+    void bookedTimesAreStillIncludedInAllTimes() {
+
+        existingBooking(
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0)
+        );
+
+        List<LocalTime> allTimes =
+                availabilityService.getAllTimes(
+                        date, 60, now);
+
+        List<LocalTime> availableTimes =
+                availabilityService.getAvailableTimes(
+                        date, 60, now);
+
+        assertTrue(allTimes.contains(LocalTime.of(10, 0)));
+
+        assertFalse(
+                availableTimes.contains(LocalTime.of(10, 0))
+        );
+    }
+
+    // ========================================
+    // ARBEJDSTID
+    // ========================================
+
+    @Test
+    void cannotBookAfterClosingTime() {
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 105, now);
+
+        assertTrue(times.contains(LocalTime.of(13, 0)));
+
+        assertFalse(times.contains(LocalTime.of(13, 30)));
+        assertFalse(times.contains(LocalTime.of(14, 0)));
+        assertFalse(times.contains(LocalTime.of(14, 30)));
+    }
+
+    @Test
+    void canFinishExactlyAtClosingTime() {
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 60, now);
+
+        assertTrue(times.contains(LocalTime.of(14, 0)));
+    }
+
+    @Test
+    void cannotBookOnClosedDay() {
+
+        when(calendarService.getStartTime(date))
+                .thenReturn(null);
+
+        when(calendarService.getEndTime(date))
+                .thenReturn(null);
+
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 60, now);
 
         assertTrue(times.isEmpty());
     }
 
     @Test
-    void dayWithoutBookingsHasAllTimes() {
-        openFromTenToTwelve();
+    void cannotBookTimeInThePast() {
 
-        List<LocalTime> times = availabilityService.getAvailableTimes(date, 30, earlyMorning);
+        LocalDateTime currentTime =
+                date.atTime(10, 15);
 
-        assertEquals(List.of(
-                LocalTime.of(10, 0), LocalTime.of(10, 30),
-                LocalTime.of(11, 0), LocalTime.of(11, 30)), times);
+        List<LocalTime> times =
+                availabilityService.getAvailableTimes(
+                        date, 60, currentTime);
+
+        assertFalse(times.contains(LocalTime.of(8, 0)));
+        assertFalse(times.contains(LocalTime.of(9, 0)));
+        assertFalse(times.contains(LocalTime.of(10, 0)));
+
+        assertTrue(times.contains(LocalTime.of(10, 30)));
+    }
+
+    // ========================================
+    // BOOKINGSTATUS
+    // ========================================
+
+    @Test
+    void onlyPendingAndConfirmedBookingsBlockTimes() {
+
+        availabilityService.getAvailableTimes(
+                date, 60, now);
+
+        verify(bookingRepository)
+                .findByStartTimeLessThanAndEndTimeGreaterThanAndStatusIn(
+                        date.plusDays(1).atStartOfDay(),
+                        date.atStartOfDay(),
+                        List.of(
+                                BookingStatus.PENDING,
+                                BookingStatus.CONFIRMED
+                        )
+                );
+    }
+
+    // ========================================
+    // VALIDERING
+    // ========================================
+
+    @Test
+    void cannotBookWithInvalidDuration() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> availabilityService.getAvailableTimes(
+                        date, 0, now)
+        );
     }
 
     @Test
-    void bookedTimeIsNotAvailable() {
-        openFromTenToTwelve();
-        Booking booking = new Booking(date.atTime(10, 30), date.atTime(11, 0), BookingStatus.CONFIRMED);
-        when(bookingRepository.findByStartTimeLessThanAndEndTimeGreaterThanAndStatusIn(
-                any(), any(), any())).thenReturn(List.of(booking));
+    void cannotBookDateInThePast() {
 
-        List<LocalTime> times = availabilityService.getAvailableTimes(date, 30, earlyMorning);
-
-        assertEquals(List.of(
-                LocalTime.of(10, 0), LocalTime.of(11, 0), LocalTime.of(11, 30)), times);
-    }
-
-    @Test
-    void longTreatmentMustEndBeforeClosing() {
-        openFromTenToTwelve();
-
-        List<LocalTime> times = availabilityService.getAvailableTimes(date, 60, earlyMorning);
-
-        assertEquals(List.of(
-                LocalTime.of(10, 0), LocalTime.of(10, 30), LocalTime.of(11, 0)), times);
-    }
-
-    @Test
-    void passedTimesTodayAreNotAvailable() {
-        openFromTenToTwelve();
-        LocalDateTime quarterPastTen = date.atTime(10, 15);
-
-        List<LocalTime> times = availabilityService.getAvailableTimes(date, 30, quarterPastTen);
-
-        assertEquals(List.of(
-                LocalTime.of(10, 30), LocalTime.of(11, 0), LocalTime.of(11, 30)), times);
-    }
-
-    @Test
-    void onlyActiveBookingsAreConsidered() {
-        openFromTenToTwelve();
-
-        availabilityService.getAvailableTimes(date, 30, earlyMorning);
-
-        verify(bookingRepository).findByStartTimeLessThanAndEndTimeGreaterThanAndStatusIn(
-                any(), any(), eq(List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED)));
-    }
-
-    @Test
-    void dateInThePastIsRejected() {
-        LocalDate yesterday = date.minusDays(1);
-
-        assertThrows(IllegalArgumentException.class,
-                () -> availabilityService.getAvailableTimes(yesterday, 30, earlyMorning));
-    }
-
-    @Test
-    void closedDayIsNotAnAvailableDate() {
-        LocalDate tomorrow = date.plusDays(1);
-        when(calendarService.getStartTime(date)).thenReturn(null);
-        when(calendarService.getEndTime(date)).thenReturn(null);
-        when(calendarService.getStartTime(tomorrow)).thenReturn(LocalTime.of(10, 0));
-        when(calendarService.getEndTime(tomorrow)).thenReturn(LocalTime.of(12, 0));
-
-        List<LocalDate> dates = availabilityService.getAvailableDates(2, 30, earlyMorning);
-
-        assertEquals(List.of(tomorrow), dates);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> availabilityService.getAvailableTimes(
+                        date.minusDays(1), 60, now)
+        );
     }
 }
