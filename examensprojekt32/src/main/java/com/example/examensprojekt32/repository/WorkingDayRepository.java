@@ -15,7 +15,7 @@ public interface WorkingDayRepository
 
     Optional<WorkingDay> findByDayOfWeek(DayOfWeek dayOfWeek);
 
-    // US06 - Beskyttelse mod samtidige dobbeltbookinger
+    // US07 - Beskyttelse mod samtidige dobbeltbookinger
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT w FROM WorkingDay w WHERE w.dayOfWeek = :dayOfWeek")
