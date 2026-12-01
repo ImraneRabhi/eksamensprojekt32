@@ -10,6 +10,7 @@ import com.example.examensprojekt32.repository.TreatmentRepository;
 import com.example.examensprojekt32.service.AvailabilityService;
 import com.example.examensprojekt32.service.BookingService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -20,6 +21,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -29,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("mysql-test")
+@EnabledIfSystemProperty(named = "mysqlTests", matches = "true")
 class BookingConcurrencyIntegrationTest {
 
     @Autowired private BookingService bookingService;
@@ -42,7 +45,7 @@ class BookingConcurrencyIntegrationTest {
         Treatment treatment = treatmentRepository.saveAndFlush(
                 new Treatment("Concurrency test", "Test treatment", BigDecimal.TEN, 30));
         ExecutorService executor = Executors.newFixedThreadPool(2);
-        List<Booking> createdBookings = new ArrayList<>();
+        List<Booking> createdBookings = new CopyOnWriteArrayList<>();
         try {
             LocalDate date = null;
             LocalTime time = null;
@@ -68,8 +71,10 @@ class BookingConcurrencyIntegrationTest {
                         throw new IllegalStateException("Testen kunne ikke starte begge tråde");
                     }
                     try {
-                        return bookingService.createBooking(List.of(treatment.getId()), bookingDate,
+                        Booking booking = bookingService.createBooking(List.of(treatment.getId()), bookingDate,
                                 bookingTime, new BookingRequest("Test Kunde", "12345678", "test@example.com"));
+                        createdBookings.add(booking);
+                        return booking;
                     } catch (IllegalArgumentException ex) {
                         return ex;
                     }
@@ -84,7 +89,6 @@ class BookingConcurrencyIntegrationTest {
             for (Future<Object> result : results) {
                 Object outcome = result.get(30, TimeUnit.SECONDS);
                 outcomes.add(outcome);
-                if (outcome instanceof Booking booking) createdBookings.add(booking);
             }
             assertEquals(1, createdBookings.size(), "Præcis én booking skal lykkes");
             assertEquals(1, outcomes.stream().filter(IllegalArgumentException.class::isInstance)
@@ -96,14 +100,9 @@ class BookingConcurrencyIntegrationTest {
                             bookingDate.atTime(bookingTime),
                             List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED)).size());
         } finally {
-            executor.shutdown();
-            assertTrue(executor.awaitTermination(35, TimeUnit.SECONDS));
-            for (Booking booking : createdBookings) {
-                Long customerId = booking.getCustomer().getId();
-                bookingRepository.deleteById(booking.getId());
-                customerRepository.deleteById(customerId);
-            }
-            treatmentRepository.deleteById(treatment.getId());
+            assertTrue(stopExecutor(executor),
+                    "Testens tråde kunne ikke stoppes; testdata kan kræve manuel oprydning");
+            cleanup(createdBookings, treatment);
         }
     }
     @Test
@@ -112,7 +111,7 @@ class BookingConcurrencyIntegrationTest {
                 new Treatment("Overlap test", "Test treatment", BigDecimal.TEN, 60)
         );
 
-        Booking firstBooking = null;
+        List<Booking> createdBookings = new ArrayList<>();
 
         try {
             LocalDate date = null;
@@ -143,21 +142,22 @@ class BookingConcurrencyIntegrationTest {
                     "Test Kunde", "12345678", "test@example.com"
             );
 
-            firstBooking = bookingService.createBooking(
+            Booking firstBooking = bookingService.createBooking(
                     List.of(treatment.getId()), date, time, request
             );
+            createdBookings.add(firstBooking);
 
             LocalDate bookingDate = date;
             LocalTime overlappingTime = time.plusMinutes(30);
 
             IllegalArgumentException exception = assertThrows(
                     IllegalArgumentException.class,
-                    () -> bookingService.createBooking(
+                    () -> createdBookings.add(bookingService.createBooking(
                             List.of(treatment.getId()),
                             bookingDate,
                             overlappingTime,
                             request
-                    )
+                    ))
             );
 
         assertEquals(
@@ -172,13 +172,42 @@ class BookingConcurrencyIntegrationTest {
                         List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED)
                 ).size());
     } finally {
-        if (firstBooking != null) {
-            Long customerId = firstBooking.getCustomer().getId();
-            bookingRepository.deleteById(firstBooking.getId());
-            customerRepository.deleteById(customerId);
-        }
-
-        treatmentRepository.deleteById(treatment.getId());
+        cleanup(createdBookings, treatment);
     }
 }
+
+    private void cleanup(List<Booking> bookings, Treatment treatment) {
+        for (Booking booking : bookings) {
+            Long customerId = booking.getCustomer().getId();
+            bookingRepository.deleteById(booking.getId());
+            customerRepository.deleteById(customerId);
+        }
+        treatmentRepository.deleteById(treatment.getId());
+    }
+
+    private boolean stopExecutor(ExecutorService executor) {
+        executor.shutdown();
+        boolean interrupted = false;
+        try {
+            try {
+                if (executor.awaitTermination(35, TimeUnit.SECONDS)) return true;
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+            executor.shutdownNow();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (!executor.isTerminated()) {
+                long remaining = deadline - System.nanoTime();
+                if (remaining <= 0) return false;
+                try {
+                    if (executor.awaitTermination(remaining, TimeUnit.NANOSECONDS)) return true;
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
+            return true;
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt();
+        }
+    }
 }
