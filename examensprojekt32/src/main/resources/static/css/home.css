@@ -58,7 +58,7 @@ footer{font-size:18px}.description{font-size:19px}@media(max-width:650px){footer
  .price{font-size:18px;margin-left:0}
 }
 
-/* Endnu mere kompakt visning på forsiden. */
+/* Endnu mere kompakt visning pÃ¥ forsiden. */
 .header-inner{max-width:850px;min-height:90px;padding:8px 3%}
 .brand{font-size:18px;gap:10px}
 .brand img{width:80px;height:76px}
@@ -108,7 +108,7 @@ footer{font-size:18px}.description{font-size:19px}@media(max-width:650px){footer
 .information-section p{line-height:1.6;margin:0;color:#e8d6c0}
 .back-link{display:inline-block;margin-top:12px;color:#e0ae5e;text-decoration:underline;text-underline-offset:4px}
 
-/* Ens kort og mindre tekst på forside, guide og vilkår. */
+/* Ens kort og mindre tekst pÃ¥ forside, guide og vilkÃ¥r. */
 .treatment-list{grid-auto-rows:1fr}
 .treatment-card{width:100%;height:100%}
 .treatment-name{font-size:20px;line-height:1.2}
@@ -130,11 +130,33 @@ footer{font-size:18px}.description{font-size:19px}@media(max-width:650px){footer
  .information-section h2{font-size:18px}
 }
 
-/* Mindre samlet visning på alle sider med dette stylesheet. */
+/* Mindre samlet visning pÃ¥ alle sider med dette stylesheet. */
 body{zoom:.8}
 
-/* Lad logoets mørke baggrund smelte sammen med headeren. */
+/* Lad logoets mÃ¸rke baggrund smelte sammen med headeren. */
 .brand img{mix-blend-mode:lighten}
 .brand img{width:100px;height:96px}
 @media(max-width:650px){.brand img{width:70px;height:70px}}
 button,input,select,textarea{font-family:inherit}
+
+/* Spotlight og gyldent kantlys fÃ¸lger markÃ¸ren pÃ¥ kortene. */
+.treatment-card,.information-section{--pointer-x:50%;--pointer-y:50%;position:relative;isolation:isolate}
+.information-section{overflow:hidden}
+.treatment-card::before,.information-section::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background:radial-gradient(260px circle at var(--pointer-x,50%) var(--pointer-y,50%),rgba(224,174,94,.20),transparent 70%);
+ opacity:0;transition:opacity .2s ease;
+}
+.treatment-card:hover::before,.treatment-card:focus-within::before,.information-section:hover::before{opacity:1}
+.treatment-card:hover,.treatment-card:focus-within,.information-section:hover{
+ border-color:#c9954d;box-shadow:0 0 16px rgba(215,164,80,.22),inset 0 0 12px rgba(215,164,80,.09)
+}
+.treatment-card::after,.information-section::after{
+ content:"";display:block;position:absolute;inset:0;width:auto;height:auto;top:0;right:0;
+ border:2px solid transparent;border-radius:inherit;pointer-events:none;opacity:0;
+ background:radial-gradient(160px circle at var(--pointer-x,50%) var(--pointer-y,50%),#f5d596,transparent 80%) border-box;
+ mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude;
+ transition:opacity .2s ease;
+}
+.treatment-card:hover::after,.treatment-card:focus-within::after,.information-section:hover::after{opacity:1}
+@media(prefers-reduced-motion:reduce){.treatment-card::before,.information-section::before{transition:none}}
