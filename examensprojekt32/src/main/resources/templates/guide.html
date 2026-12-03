@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guide | Hijama Master DK</title>
+    <link rel="stylesheet" th:href="@{/css/home.css}" href="/css/home.css">
+</head>
+<body>
+<header class="site-header"><div class="header-inner">
+    <a class="brand" th:href="@{/}" href="/" aria-label="Hijama Master DK – forside"><img th:src="@{/images/hm-logo.jpg}" src="/images/hm-logo.jpg" alt=""><span>HIJAMA MASTER DK</span></a>
+    <nav aria-label="Hovednavigation"><a th:href="@{/guide}" href="/guide" aria-current="page">Guide</a><a th:href="@{/terms}" href="/terms">Vilkår</a></nav>
+</div></header>
+<div class="kufiya-band" aria-hidden="true"></div>
+<main class="container information-page">
+    <p class="information-label">Information</p>
+    <h1>Guide</h1>
+    <p class="information-intro">Rådgivning før og efter din behandling</p>
+    <!-- Indsæt din egen tekst i afsnittene nedenfor. -->
+    <section class="information-section"><h2>Før behandling</h2><p>Husk, at du bør undgå Hijama / våd cupping-behandling, hvis du skal rejse med fly næste dag.
+
+        Sørg for, at du har været i bad inden behandlingen.
+
+        Sørg for at trimme eller barbere det område, hvor kopperne skal påføres (f.eks. ryg, skuldre, knæ eller ben).</p></section>
+    <section class="information-section"><h2>Vigtigt</h2><p>
+        Spis ikke 1–2 timer før din reserverede tid.
+
+        Undgå mælk, mejeriprodukter, rødt kød, kaffe, koffein og energidrik.
+
+        Drik rigeligt med vand før og efter.</p></section>
+    <section class="information-section"><h2>Efter behandling</h2><p>Undgå anstrengende fysiske aktiviteter i et døgn for god restitution.
+
+        Undgå intim kontakt i et døgn, så kroppen når at komme sig.
+
+        Undgå solarium i cirka 3–4 dage efter behandling.</p></section>
+    <a class="back-link" th:href="@{/#behandlinger}" href="/#behandlinger">← Tilbage til booking</a>
+</main>
+<div class="kufiya-band" aria-hidden="true"></div>
+<footer><span>HIJAMA MASTER DK</span><span>Tingvej 17A, 2300 København S</span></footer>
+</body>
+</html>
