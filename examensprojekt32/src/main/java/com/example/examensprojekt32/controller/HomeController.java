@@ -18,5 +18,15 @@ public class HomeController {
     public String showHome(Model model) {
         model.addAttribute("treatments", treatmentService.getAllTreatments());
         return "home";
-}
+    }
+
+    @GetMapping("/guide")
+    public String showGuide() {
+        return "guide";
+    }
+
+    @GetMapping("/terms")
+    public String showTerms() {
+        return "terms";
+    }
 }
