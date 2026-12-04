@@ -23,7 +23,8 @@ body {
             linear-gradient(
                     rgba(0, 0, 0, 0.65),
                     rgba(0, 0, 0, 0.85)
-            );
+            ),
+            url("../images/background.jpg");
 
     background-color: #211d17;
     background-size: cover;
@@ -1058,7 +1059,195 @@ body {
     color: var(--muted);
 }
 
-/* Samme skrifttype som på forsiden, også i formularer og knapper. */
-body, button, input, select, textarea {
-    font-family: Georgia, 'Times New Roman', serif;
+/* ========================================
+   AFLYSNING AF BOOKING - US09
+   ======================================== */
+
+.cancellation-container {
+    width: calc(100% - 32px);
+    max-width: 760px;
+    margin: 48px auto 60px;
+    padding: clamp(20px, 5vw, 40px);
+    background: var(--dark);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.4);
+    line-height: 1.65;
+}
+
+.cancellation-container h1 {
+    font-family: Georgia, serif;
+    font-size: clamp(30px, 5vw, 48px);
+    font-weight: normal;
+    color: var(--gold);
+    text-align: center;
+    line-height: 1.2;
+    margin-bottom: 26px;
+}
+
+.cancellation-container h2 {
+    font-family: Georgia, serif;
+    font-size: clamp(23px, 4vw, 30px);
+    font-weight: normal;
+    color: var(--gold);
+    margin-bottom: 18px;
+}
+
+.cancellation-container section > p {
+    color: var(--muted);
+    margin-bottom: 20px;
+}
+
+.cancellation-container .rules {
+    padding: 18px 20px;
+    margin: 20px 0;
+    background: rgba(212, 175, 87, 0.06);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 10px;
+}
+
+.cancellation-container .rules h3 {
+    color: var(--gold);
+    font-size: 17px;
+    margin-bottom: 6px;
+}
+
+.cancellation-container .rules p {
+    color: var(--muted);
+}
+
+.cancellation-container .booking-card {
+    padding: 24px;
+    margin: 20px 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+}
+
+.cancellation-container .booking-card p {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    overflow-wrap: anywhere;
+}
+
+.cancellation-container .booking-card strong {
+    color: var(--gold);
+}
+
+.cancellation-container .booking-card > strong {
+    display: block;
+    margin-top: 12px;
+}
+
+.cancellation-container .booking-card ul {
+    padding-left: 20px;
+    margin: 8px 0 12px;
+}
+
+.cancellation-container .form-group {
+    margin: 20px 0;
+}
+
+.cancellation-container .form-group label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.cancellation-container input[type="tel"] {
+    width: 100%;
+    padding: 15px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit;
+}
+
+.cancellation-container input[type="tel"]::placeholder {
+    color: var(--muted);
+}
+
+.cancellation-container input[type="tel"]:focus {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.cancellation-container .cancel-button,
+.booking-summary .cancel-button,
+.cancellation-container .back-button {
+    display: block;
+    width: 100%;
+    padding: 14px 18px;
+    margin-top: 20px;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: bold;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.cancellation-container .cancel-button {
+    background: #783535;
+    color: #fff;
+    border: 1px solid #a34c4c;
+}
+
+.cancellation-container .cancel-button:hover {
+    background: #a64444;
+}
+
+.booking-summary .cancel-button,
+.cancellation-container .back-button {
+    background: transparent;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+}
+
+.booking-summary .cancel-button:hover,
+.cancellation-container .back-button:hover {
+    background: var(--gold);
+    color: var(--dark);
+}
+
+.cancellation-container .cancel-button:focus-visible,
+.booking-summary .cancel-button:focus-visible,
+.cancellation-container .back-button:focus-visible {
+    outline: 2px solid var(--gold-hover);
+    outline-offset: 4px;
+}
+
+.booking-summary:has(> .cancel-button) > p {
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 10px;
+}
+
+.cancellation-container .error {
+    padding: 14px;
+    margin: 16px 0;
+    background: #351919;
+    color: #ff9b9b;
+    border: 1px solid #793d3d;
+    border-radius: 8px;
+}
+
+.cancellation-container .confirmation-icon + p {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+@media (max-width: 600px) {
+    .cancellation-container {
+        margin: 24px auto 30px;
+        padding: 20px;
+    }
+
+    .cancellation-container .booking-card,
+    .cancellation-container .rules {
+        padding: 16px;
+    }
 }
