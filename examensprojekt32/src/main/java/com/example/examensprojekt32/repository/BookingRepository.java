@@ -21,4 +21,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     // Kunde og behandlinger hentes i samme forespørgsel (undgår N+1-problemet).
     @EntityGraph(attributePaths = {"customer", "treatments"})
     List<Booking> findByStartTimeGreaterThanEqualOrderByStartTimeAsc(LocalDateTime from);
+
+    long countByStatusAndStartTimeGreaterThanEqualAndStartTimeLessThan(
+            BookingStatus status, LocalDateTime from, LocalDateTime to);
 }
