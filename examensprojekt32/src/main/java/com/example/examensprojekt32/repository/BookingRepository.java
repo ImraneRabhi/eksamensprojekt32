@@ -37,4 +37,11 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             Long id,
             String phoneNumber
     );
+
+    // Tæl bookinger efter status og periode
+    long countByStatusAndStartTimeGreaterThanEqualAndStartTimeLessThan(
+            BookingStatus status,
+            LocalDateTime from,
+            LocalDateTime to
+    );
 }

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Statistik</title>
+
+    <link rel="stylesheet" th:href="@{/css/booking.css}">
+</head>
+
+<body>
+
+<nav class="navbar">
+    <div class="brand">Statistik</div>
+</nav>
+
+<main class="container">
+
+    <header>
+        <h1>Statistik</h1>
+        <p>Overblik over gennemførte bookinger og udeblivelser i en periode.</p>
+    </header>
+
+    <!-- Periodefilter: method="get" sender ?from=...&to=... til controlleren -->
+    <section class="card">
+        <h2>Vælg periode</h2>
+
+        <form class="period-form" th:action="@{/admin/statistics}" method="get">
+            <div>
+                <label for="from">Fra</label>
+                <input type="date" id="from" name="from" th:value="${statistics.from}" required>
+            </div>
+
+            <div>
+                <label for="to">Til</label>
+                <input type="date" id="to" name="to" th:value="${statistics.to}" required>
+            </div>
+
+            <button type="submit">Vis statistik</button>
+        </form>
+    </section>
+
+    <!-- Viser den periode servicen faktisk brugte (også standardperioden) -->
+    <p class="period-text">
+        Periode:
+        <span th:text="${#temporals.format(statistics.from, 'dd/MM/yyyy')}"></span>
+        –
+        <span th:text="${#temporals.format(statistics.to, 'dd/MM/yyyy')}"></span>
+    </p>
+
+    <section class="stat-grid">
+        <div class="card stat-card">
+            <p class="stat-label">Gennemførte bookinger</p>
+            <p class="stat-number" th:text="${statistics.completed}">0</p>
+        </div>
+
+        <div class="card stat-card stat-no-show">
+            <p class="stat-label">Udeblivelser</p>
+            <p class="stat-number" th:text="${statistics.noShow}">0</p>
+        </div>
+    </section>
+
+    <a class="back-link" th:href="@{/admin}">← Tilbage til admin</a>
+
+</main>
+
+</body>
+</html>
