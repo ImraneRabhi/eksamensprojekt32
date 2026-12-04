@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "booking")
@@ -37,6 +38,16 @@ public class Booking {
             )
     )
     private List<Treatment> treatments = new ArrayList<>();
+
+    // US10 - Betaling af bookinggebyr
+    @Column(precision = 10, scale = 2)
+    private BigDecimal paidFee;
+
+    private LocalDateTime paidAt;
+
+
+    @Enumerated(EnumType.STRING)
+    private PaymentMethod paymentMethod;
 
     public Booking() {
     }
@@ -96,5 +107,45 @@ public class Booking {
 
     public List<Treatment> getTreatments() {
         return treatments;
+    }
+
+    public BigDecimal getPaidFee() {
+        return paidFee;
+    }
+
+    public LocalDateTime getPaidAt(){
+        return paidAt;
+    }
+
+
+    public PaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    // US10 - Markér bookingen som betalt
+
+    public void markAsPaid(BigDecimal fee,
+                           PaymentMethod paymentMethod,
+                           LocalDateTime paidAt) {
+
+        if (this.paidAt != null) {
+            throw new IllegalArgumentException(
+                    "Bookingen er allerede betalt.");
+        }
+
+        if (fee == null || fee.signum() <= 0) {
+            throw new IllegalArgumentException(
+                    "Gebyret skal være større end 0.");
+        }
+
+        if (paymentMethod == null) {
+            throw new IllegalArgumentException(
+                    "Du skal vælge en betalingsmetode.");
+        }
+
+        this.paidFee = fee;
+        this.paymentMethod = paymentMethod;
+        this.paidAt = paidAt;
+        this.status = BookingStatus.CONFIRMED;
     }
 }

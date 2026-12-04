@@ -11,7 +11,7 @@ import com.example.examensprojekt32.repository.TreatmentRepository;
 import com.example.examensprojekt32.repository.WorkingDayRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.example.examensprojekt32.model.PaymentMethod;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -20,6 +20,8 @@ import java.util.List;
 
 @Service
 public class BookingService {
+    // US10 - Bookinggebyr ændres kun her.
+    public static final BigDecimal BOOKING_FEE = new BigDecimal("100.00");
 
     private final TreatmentProvider treatmentProvider;
     private final TreatmentRepository treatmentRepository;
@@ -84,6 +86,12 @@ public class BookingService {
         return getSelectedTreatments(ids).stream()
                 .mapToInt(TreatmentData::getDurationMinutes)
                 .sum();
+    }
+
+    // US10 - Hent bookinggebyret
+
+    public BigDecimal getBookingFee() {
+        return BOOKING_FEE;
     }
 
     // US06 - Opret og gem booking
@@ -167,6 +175,27 @@ public class BookingService {
 
         // Gem bookingen.
         // Databaselåsen frigives, når transaktionen afsluttes.
+
+        return bookingRepository.save(booking);
+    }
+    // US10 - Opret booking og betal bookinggebyret
+
+    @Transactional
+    public Booking createPaidBooking(
+            List<Long> treatmentIds,
+            LocalDate date,
+            LocalTime time,
+            BookingRequest request,
+            PaymentMethod paymentMethod) {
+
+        if (paymentMethod == null) {
+            throw new IllegalArgumentException(
+                    "Du skal vælge en betalingsmetode.");
+        }
+
+        Booking booking = createBooking(treatmentIds, date, time, request);
+
+        booking.markAsPaid(BOOKING_FEE, paymentMethod, LocalDateTime.now());
 
         return bookingRepository.save(booking);
     }
