@@ -6,6 +6,7 @@ import com.example.examensprojekt32.model.Booking;
 import com.example.examensprojekt32.service.AvailabilityService;
 import com.example.examensprojekt32.service.BookingService;
 import jakarta.servlet.http.HttpSession;
+import com.example.examensprojekt32.model.PaymentMethod;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -203,11 +204,15 @@ public class BookingController {
             @RequestParam String name,
             @RequestParam String phoneNumber,
             @RequestParam String email,
+
+            @RequestParam(name = "paymentMethod", required = false)
+            PaymentMethod paymentMethod,
+
             HttpSession session,
             Model model) {
 
         // Værdierne kommer fra formularen, som kunden har set.
-        // createBooking validerer behandlinger, dato og ledighed.
+        // createPaidBooking validerer behandlinger, dato og ledighed og betaler gebyret.
 
         if (treatmentIds == null || treatmentIds.isEmpty()
                 || date == null || time == null) {
@@ -219,8 +224,8 @@ public class BookingController {
             BookingRequest request =
                     new BookingRequest(name, phoneNumber, email);
 
-            Booking booking = bookingService.createBooking(
-                    treatmentIds, date, time, request);
+            Booking booking = bookingService.createPaidBooking(
+                    treatmentIds, date, time, request, paymentMethod);
 
             model.addAttribute("booking", booking);
 
@@ -241,9 +246,11 @@ public class BookingController {
             model.addAttribute("name", name);
             model.addAttribute("phoneNumber", phoneNumber);
             model.addAttribute("email", email);
+            model.addAttribute("selectedPaymentMethod", paymentMethod);
 
             return "booking-details";
         }
+
     }
 
     // US06 - Tilføj bookingoplysninger til modellen
@@ -265,7 +272,19 @@ public class BookingController {
 
         model.addAttribute("totalDuration",
                 bookingService.calculateDuration(treatmentIds));
+
+        model.addAttribute("totalDuration",
+                bookingService.calculateDuration(treatmentIds));
+
+        model.addAttribute("bookingFee",
+                bookingService.getBookingFee());
+
+
+        model.addAttribute("paymentMethods",
+                PaymentMethod.values());
     }
+
+
 
     // US03 - Opbyg kalenderens uger
 

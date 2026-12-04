@@ -59,6 +59,16 @@
             <strong th:text="${totalPrice + ' kr.'}"></strong>
         </div>
 
+        <div class="summary-row">
+            <span>Bookinggebyr (betales nu)</span>
+            <strong th:text="${bookingFee + ' kr.'}"></strong>
+        </div>
+
+        <p class="description">
+            Gebyret betales, når du trykker "Betal og book".
+            Dette er en testbetaling – der trækkes ingen rigtige penge.
+        </p>
+
     </section>
 
     <form th:action="@{/booking/confirm}"
@@ -112,8 +122,74 @@
                autocomplete="email"
                required>
 
+        <h2>Betalingsmetode</h2>
+
+        <div class="payment-options">
+            <label class="payment-option"
+                   th:each="method : ${paymentMethods}">
+
+                <input type="radio"
+                       name="paymentMethod"
+                       th:value="${method.name()}"
+                       th:checked="${method == selectedPaymentMethod}"
+                       required>
+
+                <span th:text="${method.displayName}">Kort</span>
+            </label>
+        </div>
+
+        <!-- US10 - Kortfelter. Sendes ikke til serveren -->
+
+        <div class="card-fields">
+
+            <p class="description">
+
+            </p>
+
+            <label for="cardName">Navn på kortet</label>
+            <input type="text"
+                   id="cardName"
+                   placeholder="Fx Mads Jensen"
+                   autocomplete="off">
+
+            <label for="cardNumber">Kortnummer</label>
+            <input type="text"
+                   id="cardNumber"
+                   inputmode="numeric"
+                   placeholder="4242 4242 4242 4242"
+                   autocomplete="off">
+
+            <div class="card-row">
+                <div>
+                    <label for="cardExpiry">Udløb (MM/ÅÅ)</label>
+                    <input type="text"
+                           id="cardExpiry"
+                           inputmode="numeric"
+                           placeholder="08/28"
+                           autocomplete="off">
+                </div>
+
+                <div>
+                    <label for="cardCvc">CVC</label>
+                    <input type="text"
+                           id="cardCvc"
+                           inputmode="numeric"
+                           placeholder="123"
+                           autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <!-- US10 - MobilePay (demo) -->
+
+        <div class="mobilepay-info">
+            <p class="description">
+                Når du trykker "Betal og book", godkendes betalingen
+            </p>
+        </div>
+
         <button type="submit" class="submit-button">
-            Bekræft booking
+            Betal og book
         </button>
 
     </form>

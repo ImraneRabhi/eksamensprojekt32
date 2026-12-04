@@ -75,8 +75,25 @@
         </ul>
 
         <div class="summary-row">
+            <span>Betalt bookinggebyr</span>
+            <strong th:text="${booking.paidFee + ' kr.'}"></strong>
+        </div>
+
+        <div class="summary-row">
+            <span>Betalt</span>
+            <strong th:text="${#temporals.format(booking.paidAt, 'dd-MM-yyyy HH:mm')}">
+            </strong>
+        </div>
+
+        <div class="summary-row">
             <span>Status</span>
-            <strong>Afventer bekræftelse</strong>
+            <strong th:text="${booking.status.displayName}"></strong>
+        </div>
+
+
+        <div class="summary-row">
+            <span>Betalingsmetode</span>
+            <strong th:text="${booking.paymentMethod.displayName}"></strong>
         </div>
 
     </section>
