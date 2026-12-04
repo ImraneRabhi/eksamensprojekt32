@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Aflys booking</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/booking.css}">
+
+    <meta name="referrer" content="no-referrer">
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="brand">HIJAMA MASTER DK</div>
+</header>
+
+<main class="cancellation-container">
+
+    <h1>Aflys din booking</h1>
+
+    <p class="error"
+       th:if="${error != null}"
+       th:text="${error}">
+    </p>
+
+    <section th:if="${booking != null}">
+
+        <div class="booking-card">
+
+            <h2>Dine bookingoplysninger</h2>
+
+            <p>
+                <strong>Bookingnummer:</strong>
+                <span th:text="${booking.id}"></span>
+            </p>
+
+            <p>
+                <strong>Dato:</strong>
+                <span th:text="${#temporals.format(
+                    booking.startTime, 'dd-MM-yyyy')}">
+                </span>
+            </p>
+
+            <p>
+                <strong>Tidspunkt:</strong>
+
+                <span th:text="${#temporals.format(
+                    booking.startTime, 'HH:mm')}">
+                </span>
+
+                -
+
+                <span th:text="${#temporals.format(
+                    booking.endTime, 'HH:mm')}">
+                </span>
+            </p>
+
+            <strong>Behandlinger:</strong>
+
+            <ul>
+                <li th:each="treatment : ${booking.treatments}"
+                    th:text="${treatment.name}">
+                </li>
+            </ul>
+
+            <p>
+                <strong>Status:</strong>
+                <span th:text="${booking.status.displayName}">
+                </span>
+            </p>
+
+        </div>
+
+        <div class="rules">
+
+            <h3>Aflysningsregler</h3>
+
+            <p>
+                Din booking skal aflyses mindst
+                24 timer før behandlingen.
+            </p>
+
+        </div>
+
+        <form th:if="${canCancel}"
+              th:action="@{/booking/cancel}"
+              method="post">
+
+            <input type="hidden"
+                   name="token"
+                   th:value="${token}">
+
+            <button type="submit"
+                    class="cancel-button">
+                Bekræft aflysning
+            </button>
+
+        </form>
+
+        <p class="error" th:unless="${canCancel}">
+            Denne booking kan ikke aflyses.
+        </p>
+
+    </section>
+
+    <a class="back-button" th:href="@{/}">
+        Tilbage til forsiden
+    </a>
+
+</main>
+
+</body>
+</html>

@@ -8,8 +8,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
-public interface BookingRepository extends JpaRepository<Booking, Long> {
+public interface BookingRepository
+        extends JpaRepository<Booking, Long> {
 
     List<Booking> findByStartTimeLessThanAndEndTimeGreaterThanAndStatusIn(
             LocalDateTime periodEnd,
@@ -17,8 +19,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             Collection<BookingStatus> statuses
     );
 
-    // US04: kommende bookinger sorteret efter tid.
-    // Kunde og behandlinger hentes i samme forespørgsel (undgår N+1-problemet).
+    // US04 - Kommende bookinger
     @EntityGraph(attributePaths = {"customer", "treatments"})
-    List<Booking> findByStartTimeGreaterThanEqualOrderByStartTimeAsc(LocalDateTime from);
+    List<Booking> findByStartTimeGreaterThanEqualOrderByStartTimeAsc(
+            LocalDateTime from
+    );
+
+    // US09 - Find booking via aflysningskode
+    @EntityGraph(attributePaths = {"customer", "treatments"})
+    Optional<Booking> findByCancellationToken(
+            String cancellationToken
+    );
 }

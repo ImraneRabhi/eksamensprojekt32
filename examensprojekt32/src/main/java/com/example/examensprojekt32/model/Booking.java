@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "booking")
@@ -22,6 +23,10 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private BookingStatus status;
+
+    // US09 - Unik aflysningskode
+    @Column(unique = true, length = 36)
+    private String cancellationToken;
 
     @ManyToOne
     @JoinColumn(name = "customer_id", nullable = false)
@@ -62,6 +67,14 @@ public class Booking {
         this.treatments = new ArrayList<>(treatments);
     }
 
+    // US09 - Generér aflysningskode inden booking gemmes
+    @PrePersist
+    private void generateCancellationToken() {
+        if (cancellationToken == null) {
+            cancellationToken = UUID.randomUUID().toString();
+        }
+    }
+
     public Long getId() {
         return id;
     }
@@ -96,5 +109,10 @@ public class Booking {
 
     public List<Treatment> getTreatments() {
         return treatments;
+    }
+
+    // US09 - Hent aflysningskode
+    public String getCancellationToken() {
+        return cancellationToken;
     }
 }
