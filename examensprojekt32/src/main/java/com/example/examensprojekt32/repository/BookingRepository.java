@@ -10,8 +10,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface BookingRepository
-        extends JpaRepository<Booking, Long> {
+public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByStartTimeLessThanAndEndTimeGreaterThanAndStatusIn(
             LocalDateTime periodEnd,
@@ -19,15 +18,23 @@ public interface BookingRepository
             Collection<BookingStatus> statuses
     );
 
-    // US04 - Kommende bookinger
     @EntityGraph(attributePaths = {"customer", "treatments"})
     List<Booking> findByStartTimeGreaterThanEqualOrderByStartTimeAsc(
             LocalDateTime from
     );
 
-    // US09 - Find booking via aflysningskode
+    // US09 - Find kundens kommende aktive bookinger
     @EntityGraph(attributePaths = {"customer", "treatments"})
-    Optional<Booking> findByCancellationToken(
-            String cancellationToken
+    List<Booking> findByCustomer_PhoneNumberAndStartTimeGreaterThanEqualAndStatusInOrderByStartTimeAsc(
+            String phoneNumber,
+            LocalDateTime from,
+            Collection<BookingStatus> statuses
+    );
+
+    // US09 - Find den valgte booking
+    @EntityGraph(attributePaths = {"customer", "treatments"})
+    Optional<Booking> findByIdAndCustomer_PhoneNumber(
+            Long id,
+            String phoneNumber
     );
 }

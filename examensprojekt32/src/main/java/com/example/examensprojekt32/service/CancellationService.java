@@ -7,11 +7,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class CancellationService {
 
     private static final int CANCELLATION_HOURS = 24;
+
+    private static final List<BookingStatus> ACTIVE_STATUSES =
+            List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
 
     private final BookingRepository bookingRepository;
 
@@ -19,49 +23,56 @@ public class CancellationService {
         this.bookingRepository = bookingRepository;
     }
 
-    // US09 - Hent booking via aflysningskode
+    // US09 - Find kundens bookinger via telefonnummer
     @Transactional(readOnly = true)
-    public Booking getBooking(String token) {
+    public List<Booking> findBookings(String phoneNumber) {
 
-        if (token == null || token.isBlank()) {
+        validatePhoneNumber(phoneNumber);
+
+        List<Booking> bookings = bookingRepository
+                .findByCustomer_PhoneNumberAndStartTimeGreaterThanEqualAndStatusInOrderByStartTimeAsc(
+                        phoneNumber.trim(),
+                        LocalDateTime.now(),
+                        ACTIVE_STATUSES
+                );
+
+        if (bookings.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Ugyldigt aflysningslink.");
+                    "Der blev ikke fundet nogen kommende bookinger.");
         }
 
-        return bookingRepository.findByCancellationToken(token)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Bookingen blev ikke fundet."));
+        return bookings;
     }
 
     // US09 - Kontrollér aflysningsregler
     public boolean canCancel(Booking booking) {
 
-        boolean validStatus =
-                booking.getStatus() == BookingStatus.PENDING
-                        || booking.getStatus() == BookingStatus.CONFIRMED;
-
-        boolean validTime =
-                !booking.getStartTime().isBefore(
-                        LocalDateTime.now()
-                                .plusHours(CANCELLATION_HOURS));
-
-        return validStatus && validTime;
+        return ACTIVE_STATUSES.contains(booking.getStatus())
+                && !booking.getStartTime().isBefore(
+                LocalDateTime.now().plusHours(CANCELLATION_HOURS)
+        );
     }
 
-    // US09 - Aflys booking
+    // US09 - Aflys den valgte booking
     @Transactional
-    public Booking cancelBooking(String token) {
+    public Booking cancelBooking(Long bookingId, String phoneNumber) {
 
-        Booking booking = getBooking(token);
+        validatePhoneNumber(phoneNumber);
+
+        Booking booking = bookingRepository
+                .findByIdAndCustomer_PhoneNumber(
+                        bookingId,
+                        phoneNumber.trim()
+                )
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Bookingen blev ikke fundet."));
 
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             throw new IllegalArgumentException(
                     "Bookingen er allerede aflyst.");
         }
 
-        if (booking.getStatus() != BookingStatus.PENDING
-                && booking.getStatus() != BookingStatus.CONFIRMED) {
-
+        if (!ACTIVE_STATUSES.contains(booking.getStatus())) {
             throw new IllegalArgumentException(
                     "Denne booking kan ikke aflyses.");
         }
@@ -74,5 +85,13 @@ public class CancellationService {
         booking.setStatus(BookingStatus.CANCELLED);
 
         return bookingRepository.save(booking);
+    }
+
+    private void validatePhoneNumber(String phoneNumber) {
+
+        if (phoneNumber == null || phoneNumber.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Du skal indtaste dit telefonnummer.");
+        }
     }
 }

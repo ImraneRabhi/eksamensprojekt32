@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+
     <title>Booking modtaget - Hijama Master DK</title>
 
     <link rel="stylesheet" th:href="@{/css/booking.css}">
@@ -76,8 +78,31 @@
 
         <div class="summary-row">
             <span>Status</span>
-            <strong>Afventer bekræftelse</strong>
+            <strong th:text="${booking.status.displayName}"></strong>
         </div>
+
+    </section>
+
+    <!-- US09 - Aflysning af booking -->
+
+    <section class="booking-summary">
+
+        <h2>Ønsker du at aflyse din booking?</h2>
+
+        <p>
+            Du kan aflyse din booking mindst
+            24 timer før behandlingen.
+        </p>
+
+        <p>
+            Du kan finde og aflyse dine kommende bookinger
+            ved at indtaste dit telefonnummer.
+        </p>
+
+        <a th:href="@{/booking/cancel}"
+           class="cancel-button">
+            Aflys booking
+        </a>
 
     </section>
 

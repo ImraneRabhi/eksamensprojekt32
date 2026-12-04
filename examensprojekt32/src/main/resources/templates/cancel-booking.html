@@ -29,19 +29,64 @@
        th:text="${error}">
     </p>
 
-    <section th:if="${booking != null}">
+    <!-- Find bookinger -->
 
-        <div class="booking-card">
+    <section th:if="${bookings == null}">
 
-            <h2>Dine bookingoplysninger</h2>
+        <p>
+            Indtast dit telefonnummer for at finde
+            dine kommende bookinger.
+        </p>
+
+        <form th:action="@{/booking/cancel/find}"
+              method="post">
+
+            <div class="form-group">
+
+                <label for="phoneNumber">
+                    Telefonnummer
+                </label>
+
+                <input type="tel"
+                       id="phoneNumber"
+                       name="phoneNumber"
+                       placeholder="Indtast telefonnummer"
+                       required>
+
+            </div>
+
+            <button type="submit"
+                    class="submit-button">
+                Find bookinger
+            </button>
+
+        </form>
+
+    </section>
+
+    <!-- Vis kundens bookinger -->
+
+    <section th:if="${bookings != null}">
+
+        <h2>Dine kommende bookinger</h2>
+
+        <div class="rules">
+
+            <h3>Aflysningsregler</h3>
 
             <p>
-                <strong>Bookingnummer:</strong>
-                <span th:text="${booking.id}"></span>
+                Din booking skal aflyses mindst
+                24 timer før behandlingen.
             </p>
+
+        </div>
+
+        <div class="booking-card"
+             th:each="booking : ${bookings}">
 
             <p>
                 <strong>Dato:</strong>
+
                 <span th:text="${#temporals.format(
                     booking.startTime, 'dd-MM-yyyy')}">
                 </span>
@@ -71,41 +116,40 @@
 
             <p>
                 <strong>Status:</strong>
+
                 <span th:text="${booking.status.displayName}">
                 </span>
             </p>
 
-        </div>
+            <form th:if="${cancellableBookingIds.contains(booking.id)}"
+                  th:action="@{/booking/cancel}"
+                  method="post"
+                  onsubmit="return confirm('Er du sikker på, at du vil aflyse denne booking?');">
 
-        <div class="rules">
+                <input type="hidden"
+                       name="bookingId"
+                       th:value="${booking.id}">
 
-            <h3>Aflysningsregler</h3>
+                <input type="hidden"
+                       name="phoneNumber"
+                       th:value="${phoneNumber}">
 
-            <p>
-                Din booking skal aflyses mindst
-                24 timer før behandlingen.
+                <button type="submit"
+                        class="cancel-button">
+                    Aflys booking
+                </button>
+
+            </form>
+
+            <p class="error"
+               th:unless="${cancellableBookingIds.contains(booking.id)}">
+
+                Denne booking kan ikke aflyses,
+                da der er mindre end 24 timer til behandlingen.
+
             </p>
 
         </div>
-
-        <form th:if="${canCancel}"
-              th:action="@{/booking/cancel}"
-              method="post">
-
-            <input type="hidden"
-                   name="token"
-                   th:value="${token}">
-
-            <button type="submit"
-                    class="cancel-button">
-                Bekræft aflysning
-            </button>
-
-        </form>
-
-        <p class="error" th:unless="${canCancel}">
-            Denne booking kan ikke aflyses.
-        </p>
 
     </section>
 
