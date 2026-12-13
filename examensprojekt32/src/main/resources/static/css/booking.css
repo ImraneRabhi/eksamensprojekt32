@@ -455,7 +455,67 @@ body {
     border-color: var(--gold);
     box-shadow: 0 0 8px rgba(212, 175, 87, 0.15);
 }
+/* US10 - Valg af betalingsmetode */
 
+.payment-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.customer-form .payment-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 0;
+    padding: 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.customer-form .payment-option:hover {
+    border-color: var(--gold);
+}
+
+.customer-form .payment-option:has(input:checked) {
+    border-color: var(--gold);
+    background: rgba(212, 175, 87, 0.08);
+}
+
+.customer-form .payment-option input {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--gold);
+    cursor: pointer;
+}
+
+/* US10 - Kortfelter og MobilePay */
+
+.card-fields,
+.mobilepay-info {
+    display: none;
+    margin-bottom: 25px;
+}
+
+.customer-form:has(input[name="paymentMethod"][value="CARD"]:checked) .card-fields {
+    display: block;
+}
+
+.customer-form:has(input[name="paymentMethod"][value="MOBILEPAY"]:checked) .mobilepay-info {
+    display: block;
+}
+
+.card-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
 /* ========================================
    KNAPPER
    ======================================== */
