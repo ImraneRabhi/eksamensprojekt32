@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
@@ -17,11 +18,30 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             Collection<BookingStatus> statuses
     );
 
-    // US04: kommende bookinger sorteret efter tid.
-    // Kunde og behandlinger hentes i samme forespørgsel (undgår N+1-problemet).
     @EntityGraph(attributePaths = {"customer", "treatments"})
-    List<Booking> findByStartTimeGreaterThanEqualOrderByStartTimeAsc(LocalDateTime from);
+    List<Booking> findByStartTimeGreaterThanEqualOrderByStartTimeAsc(
+            LocalDateTime from
+    );
 
+    // US09 - Find kundens kommende aktive bookinger
+    @EntityGraph(attributePaths = {"customer", "treatments"})
+    List<Booking> findByCustomer_PhoneNumberAndStartTimeGreaterThanEqualAndStatusInOrderByStartTimeAsc(
+            String phoneNumber,
+            LocalDateTime from,
+            Collection<BookingStatus> statuses
+    );
+
+    // US09 - Find den valgte booking
+    @EntityGraph(attributePaths = {"customer", "treatments"})
+    Optional<Booking> findByIdAndCustomer_PhoneNumber(
+            Long id,
+            String phoneNumber
+    );
+
+    // Tæl bookinger efter status og periode
     long countByStatusAndStartTimeGreaterThanEqualAndStartTimeLessThan(
-            BookingStatus status, LocalDateTime from, LocalDateTime to);
+            BookingStatus status,
+            LocalDateTime from,
+            LocalDateTime to
+    );
 }

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="da" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Aflys booking</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/booking.css}">
+
+    <meta name="referrer" content="no-referrer">
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="brand">HIJAMA MASTER DK</div>
+</header>
+
+<main class="cancellation-container">
+
+    <h1>Aflys din booking</h1>
+
+    <p class="error"
+       th:if="${error != null}"
+       th:text="${error}">
+    </p>
+
+    <!-- Find bookinger -->
+
+    <section th:if="${bookings == null}">
+
+        <p>
+            Indtast dit telefonnummer for at finde
+            dine kommende bookinger.
+        </p>
+
+        <form th:action="@{/booking/cancel/find}"
+              method="post">
+
+            <div class="form-group">
+
+                <label for="phoneNumber">
+                    Telefonnummer
+                </label>
+
+                <input type="tel"
+                       id="phoneNumber"
+                       name="phoneNumber"
+                       placeholder="Indtast telefonnummer"
+                       required>
+
+            </div>
+
+            <button type="submit"
+                    class="submit-button">
+                Find bookinger
+            </button>
+
+        </form>
+
+    </section>
+
+    <!-- Vis kundens bookinger -->
+
+    <section th:if="${bookings != null}">
+
+        <h2>Dine kommende bookinger</h2>
+
+        <div class="rules">
+
+            <h3>Aflysningsregler</h3>
+
+            <p>
+                Din booking skal aflyses mindst
+                24 timer før behandlingen.
+            </p>
+
+        </div>
+
+        <div class="booking-card"
+             th:each="booking : ${bookings}">
+
+            <p>
+                <strong>Dato:</strong>
+
+                <span th:text="${#temporals.format(
+                    booking.startTime, 'dd-MM-yyyy')}">
+                </span>
+            </p>
+
+            <p>
+                <strong>Tidspunkt:</strong>
+
+                <span th:text="${#temporals.format(
+                    booking.startTime, 'HH:mm')}">
+                </span>
+
+                -
+
+                <span th:text="${#temporals.format(
+                    booking.endTime, 'HH:mm')}">
+                </span>
+            </p>
+
+            <strong>Behandlinger:</strong>
+
+            <ul>
+                <li th:each="treatment : ${booking.treatments}"
+                    th:text="${treatment.name}">
+                </li>
+            </ul>
+
+            <p>
+                <strong>Status:</strong>
+
+                <span th:text="${booking.status.displayName}">
+                </span>
+            </p>
+
+            <form th:if="${cancellableBookingIds.contains(booking.id)}"
+                  th:action="@{/booking/cancel}"
+                  method="post"
+                  onsubmit="return confirm('Er du sikker på, at du vil aflyse denne booking?');">
+
+                <input type="hidden"
+                       name="bookingId"
+                       th:value="${booking.id}">
+
+                <input type="hidden"
+                       name="phoneNumber"
+                       th:value="${phoneNumber}">
+
+                <button type="submit"
+                        class="cancel-button">
+                    Aflys booking
+                </button>
+
+            </form>
+
+            <p class="error"
+               th:unless="${cancellableBookingIds.contains(booking.id)}">
+
+                Denne booking kan ikke aflyses,
+                da der er mindre end 24 timer til behandlingen.
+
+            </p>
+
+        </div>
+
+    </section>
+
+    <a class="back-button" th:href="@{/}">
+        Tilbage til forsiden
+    </a>
+
+</main>
+
+</body>
+</html>

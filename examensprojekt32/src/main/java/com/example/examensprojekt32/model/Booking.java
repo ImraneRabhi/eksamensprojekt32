@@ -55,6 +55,7 @@ public class Booking {
     public Booking(LocalDateTime startTime,
                    LocalDateTime endTime,
                    BookingStatus status) {
+
         this.startTime = startTime;
         this.endTime = endTime;
         this.status = status;
